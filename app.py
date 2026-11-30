@@ -48,7 +48,7 @@ if "user" not in st.session_state:
 if "tier" not in st.session_state:
     st.session_state.tier = "Free"
 if "promptpay_id" not in st.session_state:
-    st.session_state.promptpay_id = "0812345678"
+    st.session_state.promptpay_id = "0967107409"
 
 def generate_qr(payload_text):
     qr = qrcode.QRCode(version=1, box_size=8, border=2)
