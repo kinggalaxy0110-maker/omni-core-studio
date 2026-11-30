@@ -1,0 +1,13 @@
+﻿streamlit
+google-genai
+pypdf
+python-docx
+python-pptx
+gTTS
+openpyxl
+youtube-transcript-api
+beautifulsoup4
+requests
+numpy
+qrcode[pil]
+pillow
