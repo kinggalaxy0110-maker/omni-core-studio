@@ -25,7 +25,7 @@ GROQ_API_KEY = get_secret("GROQ_KEY")
 LOG_FILE = "access_logs.json"
 USER_DB_FILE = "users_db.json"
 ADMIN_USER = "godchad"
-ADMIN_PASS = "rider9999"  # <-- เปลี่ยนรหัสผ่านแอดมินของเจ้าตรงนี้ได้เลย
+ADMIN_PASS = "Godchad0110"  # <-- เปลี่ยนรหัสผ่านแอดมินของเจ้าตรงนี้ได้เลย
 
 def load_json(filepath, default_data):
     if os.path.exists(filepath):
