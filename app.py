@@ -24,6 +24,8 @@ GROQ_API_KEY = get_secret("GROQ_KEY")
 
 LOG_FILE = "access_logs.json"
 USER_DB_FILE = "users_db.json"
+ADMIN_USER = "godchad"
+ADMIN_PASS = "rider9999"  # <-- เปลี่ยนรหัสผ่านแอดมินของเจ้าตรงนี้ได้เลย
 
 def load_json(filepath, default_data):
     if os.path.exists(filepath):
@@ -64,31 +66,52 @@ if not st.session_state.user:
     
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
-        with st.form("login_form"):
-            st.subheader("🔐 เข้าสู่ระบบศูนย์บัญชาการ")
-            username = st.text_input("ชื่อผู้ใช้งาน (Username)", placeholder="กรอกชื่อของคุณ หรือ Godchad")
-            password = st.text_input("รหัสผ่าน (Password)", type="password", placeholder="รหัสผ่าน")
-            submitted = st.form_submit_button("เข้าสู่ระบบทันที", use_container_width=True, type="primary")
-            
-            if submitted:
-                if username.strip() == "":
-                    st.error("กรุณากรอกชื่อผู้ใช้งาน")
-                else:
-                    st.session_state.user = username.strip()
-                    if username.strip().lower() == "godchad":
-                        st.session_state.tier = "Admin / Master"
+        tab_login, tab_register = st.tabs(["🔑 เข้าสู่ระบบ (Login)", "📝 สมัครสมาชิกใหม่ (Register)"])
+        
+        with tab_login:
+            with st.form("login_form"):
+                username = st.text_input("ชื่อผู้ใช้งาน (Username)", placeholder="กรอกชื่อผู้ใช้งานของคุณ")
+                password = st.text_input("รหัสผ่าน (Password)", type="password", placeholder="กรอกรหัสผ่าน")
+                submitted = st.form_submit_button("เข้าสู่ระบบทันที", use_container_width=True, type="primary")
+                
+                if submitted:
+                    u_clean = username.strip()
+                    if u_clean.lower() == ADMIN_USER:
+                        if password == ADMIN_PASS:
+                            st.session_state.user = "Godchad"
+                            st.session_state.tier = "Admin / Master"
+                            st.rerun()
+                        else:
+                            st.error("❌ รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง!")
                     else:
                         users = load_json(USER_DB_FILE, {})
-                        st.session_state.tier = users.get(username.strip(), "Free")
-                    
-                    logs = load_json(LOG_FILE, [])
-                    logs.append({
-                        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                        "user": st.session_state.user,
-                        "tier": st.session_state.tier
-                    })
-                    save_json(LOG_FILE, logs)
-                    st.rerun()
+                        if u_clean in users and users[u_clean].get("password") == password:
+                            st.session_state.user = u_clean
+                            st.session_state.tier = users[u_clean].get("tier", "Free")
+                            logs = load_json(LOG_FILE, [])
+                            logs.append({"time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "user": u_clean, "action": "login"})
+                            save_json(LOG_FILE, logs)
+                            st.rerun()
+                        else:
+                            st.error("❌ ไม่พบชื่อผู้ใช้นี้ หรือรหัสผ่านไม่ถูกต้อง (หากยังไม่เคยใช้งาน กรุณากดแท็บ 'สมัครสมาชิกใหม่' ด้านบน)")
+
+        with tab_register:
+            with st.form("register_form"):
+                new_user = st.text_input("ตั้งชื่อผู้ใช้งาน (Username)", placeholder="เช่น somchai99 (ภาษาอังกฤษหรือตัวเลข)")
+                new_pass = st.text_input("ตั้งรหัสผ่าน (Password)", type="password", placeholder="ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร")
+                reg_btn = st.form_submit_button("สมัครสมาชิกฟรีทันที", use_container_width=True, type="primary")
+                
+                if reg_btn:
+                    u_new = new_user.strip()
+                    users = load_json(USER_DB_FILE, {})
+                    if len(u_new) < 3 or len(new_pass) < 4:
+                        st.warning("⚠️ ชื่อผู้ใช้ต้องมีอย่างน้อย 3 ตัวอักษร และรหัสผ่านอย่างน้อย 4 ตัวอักษร")
+                    elif u_new.lower() == ADMIN_USER or u_new in users:
+                        st.error("❌ ชื่อผู้ใช้งานนี้ถูกใช้ไปแล้ว กรุณาเลือกชื่ออื่น")
+                    else:
+                        users[u_new] = {"password": new_pass, "tier": "Free", "created_at": datetime.now().strftime("%Y-%m-%d")}
+                        save_json(USER_DB_FILE, users)
+                        st.success(f"🎉 สมัครสมาชิกสำเร็จ! คุณสามารถสลับไปแท็บ 'เข้าสู่ระบบ' แล้วใช้ชื่อ '{u_new}' ล็อกอินได้ทันที")
     st.stop()
 
 with st.sidebar:
@@ -110,7 +133,6 @@ with st.sidebar:
 
 if menu == "🧠 1. AI Command Center (Gemini)":
     st.header("🧠 ศูนย์สั่งการปัญญาประดิษฐ์ (Gemini AI)")
-    
     if not GEMINI_API_KEY:
         st.warning("⚠️ ยังไม่พบ GEMINI_KEY ในระบบ Secrets กรุณาตั้งค่าใน Streamlit Cloud Settings")
     
@@ -129,10 +151,7 @@ if menu == "🧠 1. AI Command Center (Gemini)":
         with st.chat_message("assistant"):
             try:
                 client = genai.Client(api_key=GEMINI_API_KEY)
-                response = client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=prompt
-                )
+                response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
                 reply = response.text
                 st.markdown(reply)
                 st.session_state.messages.append({"role": "assistant", "content": reply})
@@ -142,7 +161,6 @@ if menu == "🧠 1. AI Command Center (Gemini)":
 elif menu == "💎 2. อัปเกรดแพ็กเกจ (100 / 1,100 บาท)":
     st.header("💎 เลือกระดับขุมพลังสมาชิก Omni-Core")
     col1, col2, col3 = st.columns(3)
-    
     with col1:
         st.info("### 🆓 แพ็กเกจเริ่มต้น\n**0 บาท / ตลอดชีพ**\n- ใช้งาน AI พื้นฐาน\n- รองรับบน iPad PWA")
     with col2:
@@ -158,11 +176,11 @@ elif menu == "💎 2. อัปเกรดแพ็กเกจ (100 / 1,100 �
     st.subheader("📤 แนบสลิปยืนยันการโอนเงิน")
     slip = st.file_uploader("อัปโหลดรูปภาพสลิปโอนเงิน (JPG/PNG)", type=["jpg", "jpeg", "png"])
     if slip:
-        st.success("✅ ได้รับสลิปเรียบร้อยแล้ว! ระบบกำลังส่งให้ผู้ดูแล (Godchad) อนุมัติสิทธิ์")
+        st.success("✅ ได้รับสลิปเรียบร้อยแล้ว! กรุณาส่งสลิปและแจ้งชื่อ Username ให้แอดมิน (Godchad) เพื่ออนุมัติสิทธิ์")
 
 elif menu == "🛡️ 3. ศูนย์ควบคุมผู้ดูแล (Admin & Telemetry)":
     st.header("🛡️ ศูนย์ควบคุมผู้ดูแลระบบ (Godchad Command)")
-    if st.session_state.user.lower() != "godchad":
+    if st.session_state.user.lower() != ADMIN_USER:
         st.error("⛔ เฉพาะผู้ดูแลระบบสูงสุด (Godchad) เท่านั้นที่เข้าถึงหน้านี้ได้")
     else:
         st.subheader("💳 ตั้งค่าบัญชีรับเงิน PromptPay")
@@ -173,14 +191,17 @@ elif menu == "🛡️ 3. ศูนย์ควบคุมผู้ดูแล 
             
         st.divider()
         st.subheader("👑 อนุมัติสิทธิ์สมาชิก (Manual Slip Verification)")
-        target_user = st.text_input("ชื่อผู้ใช้งานที่ต้องการอนุมัติ")
+        users = load_json(USER_DB_FILE, {})
+        st.write(f"รายชื่อสมาชิกในระบบทั้งหมด: **{list(users.keys())}**")
+        target_user = st.text_input("ชื่อผู้ใช้งานที่ต้องการอนุมัติ (ต้องตรงกับรายชื่อด้านบน)")
         target_tier = st.selectbox("เลือกแพ็กเกจ", ["Monthly (100 THB)", "Yearly (1,100 THB)", "Free"])
         if st.button("ยืนยันอัปเกรดสิทธิ์"):
-            if target_user:
-                users = load_json(USER_DB_FILE, {})
-                users[target_user.strip()] = target_tier
+            if target_user.strip() in users:
+                users[target_user.strip()]["tier"] = target_tier
                 save_json(USER_DB_FILE, users)
-                st.success(f"อัปเกรดผู้ใช้ {target_user} เป็น {target_tier} สำเร็จ!")
+                st.success(f"✅ อัปเกรดผู้ใช้ {target_user} เป็น {target_tier} สำเร็จ!")
+            else:
+                st.error("❌ ไม่พบชื่อผู้ใช้งานนี้ในระบบ (ให้ลูกค้ากดสมัครสมาชิกก่อน)")
 
         st.divider()
         st.subheader("📊 บันทึกการเข้าใช้งานระบบ (Telemetry Logs)")
